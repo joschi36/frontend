@@ -12,8 +12,10 @@
 import type { MusicQuizPresentGameAdapterProps } from "@/components/music-quiz/adapter_contracts";
 import GuessTheSongReveal from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongReveal.vue";
 import type {
+  MusicQuizGuessTheArtistPublicState,
   MusicQuizGuessTheSongPublicState,
   MusicQuizGuessTheSongRound,
+  MusicQuizMultiArtistRound,
   MusicQuizTitleRevealPublicState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
@@ -23,8 +25,12 @@ import { computed } from "vue";
 const props =
   defineProps<
     MusicQuizPresentGameAdapterProps<
-      MusicQuizGuessTheSongPublicState | MusicQuizTitleRevealPublicState,
-      MusicQuizGuessTheSongRound | MusicQuizTitleRevealRound
+      | MusicQuizGuessTheSongPublicState
+      | MusicQuizTitleRevealPublicState
+      | MusicQuizGuessTheArtistPublicState,
+      | MusicQuizGuessTheSongRound
+      | MusicQuizTitleRevealRound
+      | MusicQuizMultiArtistRound
     >
   >();
 

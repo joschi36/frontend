@@ -697,6 +697,59 @@ describe("MusicQuizSteppedSetup", () => {
     });
   });
 
+  it("offers Guess the Artist only when the server advertises it", async () => {
+    const label = "providers.music_quiz.game_type_guess_the_artist";
+    const wrapper = mountSetup();
+    // An unavailable/failed discovery leaves the host's default list empty.
+    expect(gameButtonLabels(wrapper)).not.toContain(label);
+    await wrapper.setProps({ availableQuizTypes: ["guess_the_artist"] });
+    expect(gameButtonLabels(wrapper)).toContain(label);
+    await wrapper.setProps({ availableQuizTypes: [] });
+    expect(gameButtonLabels(wrapper)).not.toContain(label);
+  });
+
+  it("shows the disabled artist suggestions toggle in the check step and request", async () => {
+    const wrapper = mountSetup({
+      availableQuizTypes: ["guess_the_artist"],
+      playbackOptions: PLAYBACK_OPTIONS,
+    });
+    await pickGame(wrapper, "providers.music_quiz.game_type_guess_the_artist");
+    await pickMusic(wrapper, PICKED);
+    await wrapper.get("#setup-include-similar-music").trigger("click");
+    await next(wrapper);
+    await wrapper.get("#guess-the-artist-suggestions").trigger("click");
+    await next(wrapper);
+    await pickSelectOption(wrapper, "#music-quiz-venue-player", "Kitchen");
+    await next(wrapper);
+
+    expect(summaryRows(wrapper)[2]).toEqual([
+      "providers.music_quiz.setup_step_rules",
+      [
+        "providers.music_quiz.setup_rules_rounds:5",
+        "providers.music_quiz.setup_rules_seconds:30",
+        "providers.music_quiz.setup_rules_bonus:providers.music_quiz.artist_suggestions,no",
+      ].join(" · "),
+    ]);
+    await wrapper.get(CREATE).trigger("click");
+    expect(wrapper.emitted("create")).toEqual([
+      [
+        {
+          quiz_type: "guess_the_artist",
+          answer_type: "multi_artist",
+          playback_mode: "venue",
+          venue_player_id: "kitchen",
+          config: {
+            round_count: 5,
+            answer_duration: 30,
+            source_uris: [PICKED.uri],
+            include_similar_music: true,
+            artist_suggestions: false,
+          },
+        },
+      ],
+    ]);
+  });
+
   it("sets up Title Reveal with its own rules, summary and request", async () => {
     const wrapper = mountSetup({ playbackOptions: PLAYBACK_OPTIONS });
     await pickGame(wrapper, "providers.music_quiz.game_type_title_reveal");

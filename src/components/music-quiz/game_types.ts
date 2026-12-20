@@ -2,6 +2,7 @@ import {
   getMusicQuizAnswerType,
   type MusicQuizAnswerTypeDefinition,
 } from "@/components/music-quiz/answer_types";
+import GuessTheArtistSetup from "@/components/music-quiz/game-types/guess-the-artist/GuessTheArtistSetup.vue";
 import GuessTheSongDashboardRound from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongDashboardRound.vue";
 import GuessTheSongHostRound from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongHostRound.vue";
 import GuessTheSongPlayerRound from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongPlayerRound.vue";
@@ -28,6 +29,7 @@ import type {
 import {
   CalendarClock,
   Disc3,
+  MicVocal,
   TextCursorInput,
   WandSparkles,
 } from "@lucide/vue";
@@ -149,6 +151,27 @@ const MUSIC_QUIZ_GAME_TYPE_REGISTRY = {
     // the round views only render the reveal, so they are shared with Guess the Song
     adapters: {
       setup: markRaw(TitleRevealSetup),
+      player: markRaw(GuessTheSongPlayerRound),
+      host: markRaw(GuessTheSongHostRound),
+      present: markRaw(GuessTheSongPresentRound),
+      dashboard: markRaw(GuessTheSongDashboardRound),
+    },
+  },
+  guess_the_artist: {
+    id: "guess_the_artist",
+    answerType: "multi_artist",
+    labelKey: "providers.music_quiz.game_type_guess_the_artist",
+    descriptionKey:
+      "providers.music_quiz.game_type_guess_the_artist_description",
+    howToPlayDescriptionKey:
+      "providers.music_quiz.how_to_play_guess_the_artist_description",
+    icon: markRaw(MicVocal),
+    requiresBackendAvailability: true,
+    supportsListenIn: true,
+    revealPhaseLabelKey: "providers.music_quiz.phase_enjoy_track",
+    answeringPromptKey: "providers.music_quiz.name_the_artists",
+    adapters: {
+      setup: markRaw(GuessTheArtistSetup),
       player: markRaw(GuessTheSongPlayerRound),
       host: markRaw(GuessTheSongHostRound),
       present: markRaw(GuessTheSongPresentRound),

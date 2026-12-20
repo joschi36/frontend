@@ -73,6 +73,13 @@ export interface MusicQuizHintTextSkipArtistSubmission {
 export type MusicQuizHintTextSubmission =
   MusicQuizHintTextGuessSubmission | MusicQuizHintTextSkipArtistSubmission;
 
+export interface MusicQuizMultiArtistSubmission {
+  answer_type: "multi_artist";
+  round_token: string;
+  action: "submit" | "skip";
+  artist_entries: string[];
+}
+
 // Title Reveal only offers the artist bonus as free text
 export type MusicQuizTitleRevealArtistBonusMode = "off" | "free_text";
 
@@ -83,6 +90,7 @@ export type MusicQuizAnswerSubmissionMap = {
   };
   timeline: MusicQuizTimelineSubmission;
   hint_text: MusicQuizHintTextSubmission;
+  multi_artist: MusicQuizMultiArtistSubmission;
 };
 
 export type MusicQuizAnswerType = keyof MusicQuizAnswerSubmissionMap;
@@ -94,6 +102,7 @@ export type MusicQuizGameAnswerTypeMap = {
   music_timeline: "timeline";
   trivia: "multiple_choice";
   title_reveal: "hint_text";
+  guess_the_artist: "multi_artist";
 };
 
 export type MusicQuizType = keyof MusicQuizGameAnswerTypeMap;
@@ -188,11 +197,27 @@ interface MusicQuizTitleRevealStateBase extends MusicQuizStateIdentity {
 
 export type MusicQuizTitleRevealPublicState = MusicQuizTitleRevealStateBase;
 
+interface MusicQuizGuessTheArtistStateBase extends MusicQuizStateIdentity {
+  quiz_type: "guess_the_artist";
+  answer_type: "multi_artist";
+  artist_suggestions: boolean;
+  round_count: number;
+  answer_duration: number;
+  mode: MusicQuizMode;
+  players: MusicQuizMultiArtistPlayer[];
+  current_round: MusicQuizMultiArtistRound | null;
+  preparing?: boolean;
+}
+
+export type MusicQuizGuessTheArtistPublicState =
+  MusicQuizGuessTheArtistStateBase;
+
 export type MusicQuizSupportedPublicState =
   | MusicQuizGuessTheSongPublicState
   | MusicQuizTimelinePublicState
   | MusicQuizTriviaPublicState
-  | MusicQuizTitleRevealPublicState;
+  | MusicQuizTitleRevealPublicState
+  | MusicQuizGuessTheArtistPublicState;
 
 type MusicQuizMismatchedStateIdentity = {
   [TGame in MusicQuizType]: [
@@ -230,11 +255,16 @@ export interface MusicQuizTitleRevealPersonalizedState extends MusicQuizTitleRev
   you: MusicQuizHintTextYou;
 }
 
+export interface MusicQuizGuessTheArtistPersonalizedState extends MusicQuizGuessTheArtistStateBase {
+  you: MusicQuizMultiArtistYou;
+}
+
 export type MusicQuizSupportedPersonalizedState =
   | MusicQuizGuessTheSongPersonalizedState
   | MusicQuizTimelinePersonalizedState
   | MusicQuizTriviaPersonalizedState
-  | MusicQuizTitleRevealPersonalizedState;
+  | MusicQuizTitleRevealPersonalizedState
+  | MusicQuizGuessTheArtistPersonalizedState;
 
 export interface MusicQuizTimelinePersonalizedState extends MusicQuizTimelineStateBase {
   you: MusicQuizTimelineYou;
@@ -278,6 +308,15 @@ export interface MusicQuizTitleRevealHostState extends MusicQuizTitleRevealState
   playback: MusicQuizHostPlayback;
 }
 
+export interface MusicQuizGuessTheArtistHostState extends MusicQuizGuessTheArtistStateBase {
+  created_at: number;
+  sources: MusicQuizSource[];
+  join_url: string;
+  // The unrevealed round is redacted even for the host.
+  rounds: (MusicQuizMultiArtistRound | MusicQuizGuessTheArtistHostRound)[];
+  playback: MusicQuizHostPlayback;
+}
+
 export type MusicQuizMultipleChoicePublicState =
   MusicQuizGuessTheSongPublicState | MusicQuizTriviaPublicState;
 
@@ -288,7 +327,8 @@ export type MusicQuizSupportedHostState =
   | MusicQuizGuessTheSongHostState
   | MusicQuizTimelineHostState
   | MusicQuizTriviaHostState
-  | MusicQuizTitleRevealHostState;
+  | MusicQuizTitleRevealHostState
+  | MusicQuizGuessTheArtistHostState;
 
 export type MusicQuizUnsupportedHostState = MusicQuizUnsupportedPublicState & {
   playback: MusicQuizHostPlayback;
@@ -331,11 +371,21 @@ export interface MusicQuizTitleRevealInfo extends MusicQuizStateIdentity {
   mode: MusicQuizMode;
 }
 
+export interface MusicQuizGuessTheArtistInfo extends MusicQuizStateIdentity {
+  quiz_type: "guess_the_artist";
+  answer_type: "multi_artist";
+  artist_suggestions: boolean;
+  player_count: number;
+  round_count: number;
+  mode: MusicQuizMode;
+}
+
 export type MusicQuizSupportedInfo =
   | MusicQuizGuessTheSongInfo
   | MusicQuizTimelineInfo
   | MusicQuizTriviaInfo
-  | MusicQuizTitleRevealInfo;
+  | MusicQuizTitleRevealInfo
+  | MusicQuizGuessTheArtistInfo;
 
 export type MusicQuizUnsupportedInfo = MusicQuizFallbackState;
 
@@ -398,10 +448,15 @@ export interface MusicQuizHintTextPlayer extends MusicQuizPlayerBase {
   last_answer?: MusicQuizHintTextPlayerLastAnswer;
 }
 
+export interface MusicQuizMultiArtistPlayer extends MusicQuizPlayerBase {
+  last_answer?: MusicQuizMultiArtistPlayerLastAnswer;
+}
+
 export type MusicQuizPlayer =
   | MusicQuizMultipleChoicePlayer
   | MusicQuizTimelinePlayer
-  | MusicQuizHintTextPlayer;
+  | MusicQuizHintTextPlayer
+  | MusicQuizMultiArtistPlayer;
 
 export interface MusicQuizMultipleChoicePlayerLastAnswer {
   suggestion_id: string;
@@ -433,10 +488,18 @@ export interface MusicQuizHintTextPlayerLastAnswer {
   points: number;
 }
 
+export interface MusicQuizMultiArtistPlayerLastAnswer {
+  matched_artists: string[];
+  matched_count: number;
+  correct: boolean;
+  points: number;
+}
+
 export type MusicQuizPlayerLastAnswer =
   | MusicQuizMultipleChoicePlayerLastAnswer
   | MusicQuizTimelinePlayerLastAnswer
-  | MusicQuizHintTextPlayerLastAnswer;
+  | MusicQuizHintTextPlayerLastAnswer
+  | MusicQuizMultiArtistPlayerLastAnswer;
 
 export interface MusicQuizYouBase {
   name: string;
@@ -483,6 +546,21 @@ export interface MusicQuizHintTextYou extends MusicQuizYouBase {
   title_points?: number;
   first_bonus?: number;
   artist_bonus?: MusicQuizHintTextArtistBonus;
+}
+
+export interface MusicQuizMultiArtistLockedAnswer {
+  artist_entries: string[];
+  skipped: boolean;
+  answered_at: number;
+}
+
+export interface MusicQuizMultiArtistYourAnswer
+  extends
+    MusicQuizMultiArtistLockedAnswer,
+    Partial<MusicQuizMultiArtistPlayerLastAnswer> {}
+
+export interface MusicQuizMultiArtistYou extends MusicQuizYouBase {
+  answer?: MusicQuizMultiArtistYourAnswer;
 }
 
 export interface MusicQuizTimelineYou extends MusicQuizYouBase {
@@ -731,11 +809,45 @@ export interface MusicQuizTitleRevealHostRound {
   auto_advance_at: number | null;
 }
 
+export interface MusicQuizMultiArtistRound extends MusicQuizRoundBase {
+  question: null;
+  artist_count: number;
+  round_token: string;
+  // Song and credit details only appear at reveal.
+  artist_labels?: string[];
+  answer_label?: string;
+  track_uri?: string | null;
+  image_url?: string | null;
+  duration?: number | null;
+}
+
+export interface MusicQuizGuessTheArtistHostAnswer extends MusicQuizMultiArtistLockedAnswer {
+  player_id: string;
+  matched_artists: string[];
+  points: number;
+}
+
+export interface MusicQuizGuessTheArtistHostRound {
+  round_index: number;
+  answer_label: string;
+  credits: { label: string; aliases: string[] }[];
+  answers: Record<string, MusicQuizGuessTheArtistHostAnswer>;
+  track_uri: string | null;
+  question: null;
+  image_url: string | null;
+  duration: number | null;
+  started_at: number | null;
+  audio_started_at: number | null;
+  ended_at: number;
+  auto_advance_at: number | null;
+}
+
 export type MusicQuizSupportedRound =
   | MusicQuizGuessTheSongRound
   | MusicQuizTimelineRound
   | MusicQuizTriviaRound
-  | MusicQuizTitleRevealRound;
+  | MusicQuizTitleRevealRound
+  | MusicQuizMultiArtistRound;
 export type MusicQuizCurrentRound = MusicQuizSupportedRound;
 export type MusicQuizRound = MusicQuizSupportedRound;
 
@@ -827,11 +939,25 @@ export interface MusicQuizTitleRevealCreateRequest extends MusicQuizPlaybackCrea
   config: MusicQuizTitleRevealConfig;
 }
 
+export interface MusicQuizGuessTheArtistConfig extends MusicQuizSharedConfig {
+  round_count: number;
+  answer_duration: number;
+  source_uris: string[];
+  artist_suggestions: boolean;
+}
+
+export interface MusicQuizGuessTheArtistCreateRequest extends MusicQuizPlaybackCreateFields {
+  quiz_type: "guess_the_artist";
+  answer_type: "multi_artist";
+  config: MusicQuizGuessTheArtistConfig;
+}
+
 export type MusicQuizCreateRequest =
   | MusicQuizGuessTheSongCreateRequest
   | MusicQuizTimelineCreateRequest
   | MusicQuizTriviaCreateRequest
-  | MusicQuizTitleRevealCreateRequest;
+  | MusicQuizTitleRevealCreateRequest
+  | MusicQuizGuessTheArtistCreateRequest;
 
 export type MusicQuizProviderEvent =
   | { event: "game_updated"; state: MusicQuizPublicState }
@@ -847,6 +973,7 @@ export function isSupportedMusicQuiz<
   | { quiz_type: "music_timeline"; answer_type: "timeline" }
   | { quiz_type: "trivia"; answer_type: "multiple_choice" }
   | { quiz_type: "title_reveal"; answer_type: "hint_text" }
+  | { quiz_type: "guess_the_artist"; answer_type: "multi_artist" }
 > {
   return (
     (value.quiz_type === "guess_the_song" &&
@@ -854,7 +981,9 @@ export function isSupportedMusicQuiz<
     (value.quiz_type === "music_timeline" &&
       value.answer_type === "timeline") ||
     (value.quiz_type === "trivia" && value.answer_type === "multiple_choice") ||
-    (value.quiz_type === "title_reveal" && value.answer_type === "hint_text")
+    (value.quiz_type === "title_reveal" && value.answer_type === "hint_text") ||
+    (value.quiz_type === "guess_the_artist" &&
+      value.answer_type === "multi_artist")
   );
 }
 
@@ -863,7 +992,8 @@ export function parseMusicQuizType(value: string): MusicQuizRuntimeType {
     value === "guess_the_song" ||
     value === "music_timeline" ||
     value === "trivia" ||
-    value === "title_reveal"
+    value === "title_reveal" ||
+    value === "guess_the_artist"
   ) {
     return value;
   }
@@ -875,7 +1005,8 @@ export function parseMusicQuizAnswerType(
 ): MusicQuizRuntimeAnswerType {
   return value === "multiple_choice" ||
     value === "timeline" ||
-    value === "hint_text"
+    value === "hint_text" ||
+    value === "multi_artist"
     ? value
     : (value as MusicQuizUnsupportedAnswerType);
 }

@@ -1,3 +1,4 @@
+import MultiArtistProgress from "@/components/music-quiz/answer-types/multi-artist/MultiArtistProgress.vue";
 import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextDashboardAnswer.vue";
 import MultipleChoiceDashboardAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardAnswer.vue";
 import MultipleChoiceDashboardReveal from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardReveal.vue";
@@ -270,6 +271,44 @@ const titleRevealHostState = {
   playback: { mode: "venue", venue_player_id: null, venue_player_name: null },
 } satisfies MusicQuizTitleRevealHostState;
 
+const artistRound = {
+  question: null,
+  round_index: 0,
+  started_at: 1,
+  deadline: 31,
+  auto_advance_at: null,
+  artist_count: 2,
+  round_token: "r1",
+} as const;
+const artistPlayerState = {
+  quiz_type: "guess_the_artist",
+  answer_type: "multi_artist",
+  phase: "answering",
+  artist_suggestions: false,
+  name: null,
+  include_similar_music: false,
+  auto_start_at: null,
+  round_count: 5,
+  answer_duration: 30,
+  mode: "venue",
+  players: [],
+  current_round: artistRound,
+  you: playerState.you,
+} satisfies MusicQuizSupportedPersonalizedState;
+const artistHostState = {
+  ...artistPlayerState,
+  created_at: 1,
+  sources: [],
+  join_url: hostState.join_url,
+  rounds: [artistRound],
+  playback: hostState.playback,
+} satisfies MusicQuizSupportedHostState;
+const artistFixture = {
+  playerState: artistPlayerState,
+  hostState: artistHostState,
+  currentRound: artistRound,
+};
+
 interface GameMountFixture {
   playerState: MusicQuizSupportedPersonalizedState;
   hostState: MusicQuizSupportedHostState;
@@ -297,6 +336,7 @@ const GAME_MOUNT_FIXTURES = {
     hostState: titleRevealHostState,
     currentRound: titleRevealRound,
   },
+  guess_the_artist: artistFixture,
 } satisfies Record<MusicQuizType, GameMountFixture>;
 
 const ANSWER_MOUNT_FIXTURES = {
@@ -315,6 +355,7 @@ const ANSWER_MOUNT_FIXTURES = {
     hostState: titleRevealHostState,
     currentRound: titleRevealRound,
   },
+  multi_artist: artistFixture,
 } satisfies Record<MusicQuizAnswerType, GameMountFixture>;
 
 describe("Music Quiz registries", () => {
@@ -324,11 +365,13 @@ describe("Music Quiz registries", () => {
       "music_timeline",
       "trivia",
       "title_reveal",
+      "guess_the_artist",
     ]);
     expect(MUSIC_QUIZ_ANSWER_TYPES.map((answer) => answer.id)).toEqual([
       "multiple_choice",
       "timeline",
       "hint_text",
+      "multi_artist",
     ]);
     expect(new Set(MUSIC_QUIZ_GAME_TYPES.map((game) => game.id)).size).toBe(
       MUSIC_QUIZ_GAME_TYPES.length,
@@ -368,6 +411,7 @@ describe("Music Quiz registries", () => {
       music_timeline: "timeline",
       trivia: "multiple_choice",
       title_reveal: "hint_text",
+      guess_the_artist: "multi_artist",
     } satisfies MusicQuizGameAnswerTypeMap;
 
     expect(mapping).toEqual(expected);
@@ -402,7 +446,25 @@ describe("Music Quiz registries", () => {
     ).toBe(true);
   });
 
-  it("gates only Trivia on backend availability", () => {
+  it("requires server availability and exact pairing", () => {
+    const game = MUSIC_QUIZ_GAME_TYPES.find(
+      ({ id }) => id === "guess_the_artist",
+    )!;
+    expect(game).toBeDefined();
+    expect(isMusicQuizGameAvailable(game, [])).toBe(false);
+    expect(isMusicQuizGameAvailable(game, ["guess_the_artist"])).toBe(true);
+    expect(isMusicQuizGameAvailable(game, ["trivia"])).toBe(false);
+    expect(supportsMusicQuizListenIn(game)).toBe(true);
+    expect(resolveMusicQuizDefinition(game.id, "multi_artist")?.game).toBe(
+      game,
+    );
+    expect(resolveMusicQuizDefinition(game.id, "hint_text")).toBeUndefined();
+    expect(
+      resolveMusicQuizDefinition(game.id, "future_answer"),
+    ).toBeUndefined();
+  });
+
+  it("gates Trivia on backend availability", () => {
     const guess = MUSIC_QUIZ_GAME_TYPES.find(
       (game) => game.id === "guess_the_song",
     );
@@ -440,6 +502,10 @@ describe("Music Quiz registries", () => {
         dashboard: HintTextDashboardAnswer,
         dashboardReveal: undefined,
       },
+      multi_artist: {
+        dashboard: MultiArtistProgress,
+        dashboardReveal: undefined,
+      },
     });
   });
 
@@ -453,6 +519,7 @@ describe("Music Quiz registries", () => {
       music_timeline: undefined,
       trivia: undefined,
       title_reveal: "providers.music_quiz.name_that_track",
+      guess_the_artist: "providers.music_quiz.name_the_artists",
     });
   });
 

@@ -31,8 +31,10 @@ import type {
 import { Button } from "@/components/ui/button";
 import GuessTheSongReveal from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongReveal.vue";
 import type {
+  MusicQuizGuessTheArtistPersonalizedState,
   MusicQuizGuessTheSongPersonalizedState,
   MusicQuizGuessTheSongRound,
+  MusicQuizMultiArtistRound,
   MusicQuizTitleRevealPersonalizedState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
@@ -47,8 +49,11 @@ const props =
   defineProps<
     MusicQuizPlayerGameAdapterProps<
       | MusicQuizGuessTheSongPersonalizedState
-      | MusicQuizTitleRevealPersonalizedState,
-      MusicQuizGuessTheSongRound | MusicQuizTitleRevealRound
+      | MusicQuizTitleRevealPersonalizedState
+      | MusicQuizGuessTheArtistPersonalizedState,
+      | MusicQuizGuessTheSongRound
+      | MusicQuizTitleRevealRound
+      | MusicQuizMultiArtistRound
     >
   >();
 const emit = defineEmits<MusicQuizPlayerGameAdapterEmits>();

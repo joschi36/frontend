@@ -123,6 +123,15 @@ function rulesSummary(request: MusicQuizCreateRequest): string {
     }
     return parts.join(" · ");
   }
+  if (request.quiz_type === "guess_the_artist") {
+    parts.push(
+      $t("providers.music_quiz.setup_rules_bonus", [
+        $t("providers.music_quiz.artist_suggestions"),
+        $t(request.config.artist_suggestions ? "yes" : "no"),
+      ]),
+    );
+    return parts.join(" · ");
+  }
   parts.push(countText("setup_rules_choices", request.config.suggestion_count));
   const difficulty = getMusicQuizDifficultyOptions().find(
     (option) => option.value === request.config.difficulty,

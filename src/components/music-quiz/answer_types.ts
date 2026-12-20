@@ -2,6 +2,8 @@ import HintTextDashboardAnswer from "@/components/music-quiz/answer-types/hint-t
 import HintTextHostAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextHostAnswer.vue";
 import HintTextPlayerAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPlayerAnswer.vue";
 import HintTextPresentAnswer from "@/components/music-quiz/answer-types/hint-text/HintTextPresentAnswer.vue";
+import MultiArtistPlayerAnswer from "@/components/music-quiz/answer-types/multi-artist/MultiArtistPlayerAnswer.vue";
+import MultiArtistProgress from "@/components/music-quiz/answer-types/multi-artist/MultiArtistProgress.vue";
 import MultipleChoiceDashboardAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardAnswer.vue";
 import MultipleChoiceDashboardReveal from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceDashboardReveal.vue";
 import MultipleChoiceHostAnswer from "@/components/music-quiz/answer-types/multiple-choice/MultipleChoiceHostAnswer.vue";
@@ -58,6 +60,15 @@ const MUSIC_QUIZ_ANSWER_TYPE_REGISTRY = {
       host: markRaw(HintTextHostAnswer),
       present: markRaw(HintTextPresentAnswer),
       dashboard: markRaw(HintTextDashboardAnswer),
+    },
+  },
+  multi_artist: {
+    id: "multi_artist",
+    adapters: {
+      player: markRaw(MultiArtistPlayerAnswer),
+      host: markRaw(MultiArtistProgress),
+      present: markRaw(MultiArtistProgress),
+      dashboard: markRaw(MultiArtistProgress),
     },
   },
 } satisfies MusicQuizAnswerRegistry;

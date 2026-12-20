@@ -36,6 +36,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type {
   MusicQuizGuessTheSongRound,
+  MusicQuizMultiArtistRound,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
@@ -43,7 +44,10 @@ import { Copy } from "@lucide/vue";
 
 withDefaults(
   defineProps<{
-    round: MusicQuizGuessTheSongRound | MusicQuizTitleRevealRound;
+    round:
+      | MusicQuizGuessTheSongRound
+      | MusicQuizTitleRevealRound
+      | MusicQuizMultiArtistRound;
     imageUrl: string;
     showCopyButton?: boolean;
   }>(),

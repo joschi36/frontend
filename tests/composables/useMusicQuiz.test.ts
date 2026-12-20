@@ -379,6 +379,84 @@ describe("useMusicQuiz commands", () => {
     },
   );
 
+  it("sends only artist settings in the flat create payload", async () => {
+    const config = {
+      round_count: 5,
+      answer_duration: 30,
+      source_uris: ["library://playlist/1"],
+      include_similar_music: false,
+      artist_suggestions: false,
+    };
+    await createMusicQuiz({
+      quiz_type: "guess_the_artist",
+      answer_type: "multi_artist",
+      config,
+    });
+    expect(mockSendCommand).toHaveBeenCalledWith("music_quiz/create", {
+      quiz_type: "guess_the_artist",
+      ...config,
+    });
+  });
+
+  it.each([
+    {
+      answer_type: "multi_artist",
+      round_token: "r1",
+      action: "submit",
+      artist_entries: ["AC/DC"],
+    },
+    {
+      answer_type: "multi_artist",
+      round_token: "r1",
+      action: "skip",
+      artist_entries: [],
+    },
+  ] satisfies import("@/composables/music-quiz/useMusicQuiz").MusicQuizMultiArtistSubmission[])(
+    "sends an exact multi-artist $action payload through the generic command",
+    async (submission) => {
+      await submitMusicQuizAnswer("player-id", submission);
+      expect(mockSendCommand).toHaveBeenCalledWith("music_quiz/submit_answer", {
+        player_id: "player-id",
+        submission,
+      });
+    },
+  );
+
+  it("parses and narrows Guess the Artist only with its exact answer type", () => {
+    const info = {
+      quiz_type: "guess_the_artist",
+      answer_type: "multi_artist",
+      phase: "lobby",
+      name: null,
+      auto_start_at: null,
+      include_similar_music: false,
+      artist_suggestions: true,
+      player_count: 1,
+      round_count: 5,
+      mode: "venue",
+    } satisfies MusicQuizInfo;
+    expect(parseMusicQuizType(info.quiz_type)).toBe("guess_the_artist");
+    expect(parseMusicQuizAnswerType(info.answer_type)).toBe("multi_artist");
+    expect(isSupportedMusicQuiz(info)).toBe(true);
+    expect(
+      isSupportedMusicQuiz({ ...info, answer_type: "multiple_choice" }),
+    ).toBe(false);
+    const unknownAnswer = parseMusicQuizAnswerType("future_answer");
+    const unknownGame = parseMusicQuizType("future_game");
+    if (
+      unknownAnswer === "multi_artist" ||
+      unknownGame === "guess_the_artist"
+    ) {
+      throw new Error("Unknown values must not parse as the artist pair");
+    }
+    expect(isSupportedMusicQuiz({ ...info, answer_type: unknownAnswer })).toBe(
+      false,
+    );
+    expect(isSupportedMusicQuiz({ ...info, quiz_type: unknownGame })).toBe(
+      false,
+    );
+  });
+
   it("sends a typed player heartbeat", async () => {
     mockSendCommand.mockResolvedValue(true);
 

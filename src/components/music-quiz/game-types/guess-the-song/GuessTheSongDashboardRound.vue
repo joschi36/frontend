@@ -67,8 +67,10 @@
 import type { MusicQuizDashboardGameAdapterProps } from "@/components/music-quiz/adapter_contracts";
 import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import type {
+  MusicQuizGuessTheArtistPublicState,
   MusicQuizGuessTheSongPublicState,
   MusicQuizGuessTheSongRound,
+  MusicQuizMultiArtistRound,
   MusicQuizTitleRevealPublicState,
   MusicQuizTitleRevealRound,
 } from "@/composables/music-quiz/useMusicQuiz";
@@ -84,8 +86,12 @@ const EQUALIZER_BARS = 7;
 const props =
   defineProps<
     MusicQuizDashboardGameAdapterProps<
-      MusicQuizGuessTheSongPublicState | MusicQuizTitleRevealPublicState,
-      MusicQuizGuessTheSongRound | MusicQuizTitleRevealRound
+      | MusicQuizGuessTheSongPublicState
+      | MusicQuizTitleRevealPublicState
+      | MusicQuizGuessTheArtistPublicState,
+      | MusicQuizGuessTheSongRound
+      | MusicQuizTitleRevealRound
+      | MusicQuizMultiArtistRound
     >
   >();
 

@@ -210,6 +210,12 @@ const rows = computed<SettingRow[]>(() => {
       },
     );
   }
+  if (state.quiz_type === "guess_the_artist") {
+    rows.push({
+      label: $t("providers.music_quiz.artist_suggestions"),
+      value: yesNo(state.artist_suggestions),
+    });
+  }
   rows.push(
     {
       label: $t("providers.music_quiz.include_similar_music"),
