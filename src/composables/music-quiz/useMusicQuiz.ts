@@ -80,6 +80,12 @@ export interface MusicQuizMultiArtistSubmission {
   artist_entries: string[];
 }
 
+// Private per-player autocomplete match: the key is opaque to the client.
+export interface ArtistSuggestion {
+  key: string;
+  name: string;
+}
+
 // Title Reveal only offers the artist bonus as free text
 export type MusicQuizTitleRevealArtistBonusMode = "off" | "free_text";
 
@@ -1109,6 +1115,20 @@ export function getMusicQuizState(player_id: string) {
 
 export function heartbeatMusicQuiz(player_id: string) {
   return api.sendCommand<boolean>("music_quiz/heartbeat", { player_id });
+}
+
+export function getArtistSuggestions(
+  player_id: string,
+  round_token: string,
+  artist_query: string,
+  artist_entries: string[],
+) {
+  // The answer box handles failures locally so typing never toasts a storm.
+  return api.sendCommand<ArtistSuggestion[]>(
+    "music_quiz/artist_suggestions",
+    { player_id, round_token, artist_query, artist_entries },
+    { suppressGlobalError: true },
+  );
 }
 
 export function answerMusicQuiz(player_id: string, suggestion_id: string) {

@@ -2598,6 +2598,8 @@
             "multi_artist_entry_limit": "Enter up to {0} names, one at a time.",
             "multi_artist_duplicate": "You already entered that name.",
             "multi_artist_entry_too_long": "Use up to {0} characters per name.",
+            "multi_artist_suggestions": "Suggested artists",
+            "artist_suggestions_error": "Artist suggestions could not be loaded.",
             "multi_artist_answered_count": "{0} of {1} players answered",
             "landing_continue": "Continue"
         },

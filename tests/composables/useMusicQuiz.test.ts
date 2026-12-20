@@ -22,6 +22,7 @@ vi.mock("@/plugins/store", () => ({
 import {
   answerMusicQuiz,
   createMusicQuiz,
+  getArtistSuggestions,
   getAvailableMusicQuizTypes,
   getMusicQuizInfo,
   getMusicQuizPlaybackOptions,
@@ -39,6 +40,7 @@ import {
   type MusicQuizProviderEvent,
   type MusicQuizPublicState,
   type MusicQuizTriviaInfo,
+  type ArtistSuggestion,
 } from "@/composables/music-quiz/useMusicQuiz";
 
 function unsupportedQuizType(value: string) {
@@ -464,6 +466,25 @@ describe("useMusicQuiz commands", () => {
     expect(mockSendCommand).toHaveBeenCalledWith("music_quiz/heartbeat", {
       player_id: "player-id",
     });
+  });
+
+  it("sends the private artist suggestion lookup with the exact payload", async () => {
+    const suggestions: ArtistSuggestion[] = [{ key: "b1", name: "Björk" }];
+    mockSendCommand.mockResolvedValue(suggestions);
+
+    await expect(
+      getArtistSuggestions("player-id", "r1", "bj", ["Air"]),
+    ).resolves.toBe(suggestions);
+    expect(mockSendCommand).toHaveBeenCalledWith(
+      "music_quiz/artist_suggestions",
+      {
+        player_id: "player-id",
+        round_token: "r1",
+        artist_query: "bj",
+        artist_entries: ["Air"],
+      },
+      { suppressGlobalError: true },
+    );
   });
 
   it("only narrows the supported quiz and answer pair", () => {

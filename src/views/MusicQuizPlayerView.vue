@@ -191,9 +191,11 @@ import {
 import { useMusicQuizCelebration } from "@/composables/music-quiz/useMusicQuizCelebration";
 import { useMusicQuizPlayer } from "@/composables/music-quiz/useMusicQuizPlayer";
 import {
+  getArtistSuggestions,
   isSupportedMusicQuiz,
   type MusicQuizAnswerSubmission,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { artistLookupKey } from "@/composables/music-quiz/useArtistSuggestions";
 import {
   getMusicQuizErrorMessage,
   getMusicQuizRoundScoreLabel,
@@ -211,7 +213,7 @@ import { authManager } from "@/plugins/auth";
 import { $t } from "@/plugins/i18n";
 import { isPlaybackMode, webPlayer } from "@/plugins/web_player";
 import { ArrowLeft, CircleStop, Clock3 } from "@lucide/vue";
-import { computed, ref, watch } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
 
@@ -232,6 +234,15 @@ const {
   landingSeen,
   currentRound,
 } = player;
+
+// The answer adapter never sees the player id: it can only ask through this
+// closure, which always reads the player of the current game.
+provide(artistLookupKey, (token, query, entries) => {
+  const currentPlayerId = playerId.value;
+  return currentPlayerId
+    ? getArtistSuggestions(currentPlayerId, token, query, entries)
+    : Promise.resolve([]);
+});
 
 const resolvedDefinition = computed(() => {
   const activeGame = state.value ?? info.value;

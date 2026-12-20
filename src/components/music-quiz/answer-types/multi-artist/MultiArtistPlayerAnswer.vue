@@ -80,11 +80,23 @@
           :disabled="blocked || atLimit"
           :aria-invalid="!!entryError || undefined"
           :aria-describedby="statusId"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-autocomplete="list"
+          :aria-expanded="showSuggestions"
+          :aria-controls="suggestionListId"
+          :aria-activedescendant="
+            activeIndex === null
+              ? undefined
+              : `${suggestionListId}-${activeIndex}`
+          "
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
           enterkeyhint="done"
-          @keydown.enter="onEnter"
+          @keydown="onKeydown"
+          @focus="dismissed = false"
+          @blur="dismissed = true"
         />
         <Button
           type="button"
@@ -103,6 +115,29 @@
           }}
         </Button>
       </div>
+      <ul
+        v-if="showSuggestions"
+        :id="suggestionListId"
+        class="border-input bg-popover max-h-60 flex list-none flex-col overflow-y-auto rounded-lg border p-1 shadow-sm"
+        role="listbox"
+        :aria-label="$t('providers.music_quiz.multi_artist_suggestions')"
+        data-testid="multi-artist-suggestions"
+      >
+        <li
+          v-for="(suggestion, index) in suggestions"
+          :id="`${suggestionListId}-${index}`"
+          :key="suggestion.key"
+          role="option"
+          :aria-selected="activeIndex === index"
+          class="cursor-pointer rounded-md px-3 py-2 text-base wrap-anywhere"
+          :class="activeIndex === index ? 'bg-accent' : ''"
+          data-testid="multi-artist-suggestion"
+          @pointerdown.prevent
+          @click="selectSuggestion(suggestion)"
+        >
+          {{ suggestion.name }}
+        </li>
+      </ul>
       <p
         :id="statusId"
         class="text-sm"
@@ -160,14 +195,28 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  artistLookupKey,
+  useArtistSuggestions,
+  type ArtistSuggestionsInput,
+} from "@/composables/music-quiz/useArtistSuggestions";
 import type {
+  ArtistSuggestion,
   MusicQuizGuessTheArtistPersonalizedState,
   MusicQuizMultiArtistRound,
   MusicQuizMultiArtistSubmission,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { $t } from "@/plugins/i18n";
 import { Pencil, X } from "@lucide/vue";
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  inject,
+  nextTick,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from "vue";
 
 const MAX_ARTIST_ENTRY_LENGTH = 200;
 const IME_PROCESS_KEY_CODE = 229;
@@ -182,6 +231,7 @@ const emit = defineEmits<MusicQuizPlayerAnswerAdapterEmits<"multi_artist">>();
 
 const inputId = useId();
 const statusId = useId();
+const suggestionListId = useId();
 const artistInput = useTemplateRef<InstanceType<typeof Input>>("artistInput");
 const entries = ref<string[]>([]);
 const pending = ref("");
@@ -259,6 +309,36 @@ const canSubmit = computed(
       : entries.value.length > 0),
 );
 
+// Optional private autocomplete: only the game's own config enables it, and
+// the player id stays behind the injected lookup closure.
+const artistLookup = inject(artistLookupKey, null);
+const activeIndex = ref<number | null>(null);
+const dismissed = ref(false);
+const suggestionInput = computed<ArtistSuggestionsInput>(() => ({
+  enabled:
+    !!artistLookup &&
+    props.state.artist_suggestions &&
+    !blocked.value &&
+    !atLimit.value,
+  token: props.currentRound.round_token,
+  query: pending.value,
+  entries: entries.value,
+}));
+const suggestions = useArtistSuggestions(suggestionInput);
+const showSuggestions = computed(
+  () => !dismissed.value && suggestions.value.length > 0,
+);
+
+// A new keystroke restarts navigation and reopens the list.
+watch(pending, () => {
+  activeIndex.value = null;
+  dismissed.value = false;
+});
+// A refreshed reply invalidates the highlight position.
+watch(suggestions, () => {
+  activeIndex.value = null;
+});
+
 watch([() => props.currentRound.round_token, () => props.state.phase], () => {
   entries.value = [];
   clearPending();
@@ -296,11 +376,47 @@ function saveEntry() {
   if (!atLimit.value) artistInput.value?.focus();
 }
 
-function onEnter(event: KeyboardEvent) {
+function selectSuggestion(suggestion: ArtistSuggestion) {
+  // Suggestions insert through the same Add path as typed text, so the
+  // trim/duplicate/limit rules apply unchanged.
+  pending.value = suggestion.name;
+  activeIndex.value = null;
+  dismissed.value = true;
+  saveEntry();
+  artistInput.value?.focus();
+}
+
+function onKeydown(event: KeyboardEvent) {
   // Some browsers report composition's confirming Enter as key code 229.
   if (event.isComposing || event.keyCode === IME_PROCESS_KEY_CODE) return;
+  if (event.key === "Escape" && showSuggestions.value) {
+    event.preventDefault();
+    dismissed.value = true;
+    activeIndex.value = null;
+    return;
+  }
+  if (
+    (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+    showSuggestions.value
+  ) {
+    event.preventDefault();
+    if (activeIndex.value === null)
+      activeIndex.value =
+        event.key === "ArrowDown" ? 0 : suggestions.value.length - 1;
+    else if (event.key === "ArrowDown")
+      activeIndex.value = Math.min(
+        activeIndex.value + 1,
+        suggestions.value.length - 1,
+      );
+    else activeIndex.value = Math.max(activeIndex.value - 1, 0);
+    return;
+  }
+  if (event.key !== "Enter") return;
   event.preventDefault();
-  saveEntry();
+  // Selecting a highlighted name commits it instead of the typed draft.
+  if (showSuggestions.value && activeIndex.value !== null)
+    selectSuggestion(suggestions.value[activeIndex.value]);
+  else saveEntry();
 }
 
 function submit(action: MusicQuizMultiArtistSubmission["action"]) {
