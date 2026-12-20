@@ -69,6 +69,7 @@ const MUSIC_QUIZ_ANSWER_TYPE_REGISTRY = {
       host: markRaw(MultiArtistProgress),
       present: markRaw(MultiArtistProgress),
       dashboard: markRaw(MultiArtistProgress),
+      dashboardReveal: markRaw(MultiArtistProgress),
     },
   },
 } satisfies MusicQuizAnswerRegistry;

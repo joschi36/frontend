@@ -194,6 +194,7 @@ import {
   getArtistSuggestions,
   isSupportedMusicQuiz,
   type MusicQuizAnswerSubmission,
+  type MusicQuizMultiArtistYourAnswer,
 } from "@/composables/music-quiz/useMusicQuiz";
 import { artistLookupKey } from "@/composables/music-quiz/useArtistSuggestions";
 import {
@@ -405,6 +406,24 @@ const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
     }
     return results;
   }
+  if (currentState.answer_type === "multi_artist") {
+    const round = currentState.current_round;
+    const you = currentState.you;
+    // late joiners only play from the next round, so this one is not theirs to fail
+    if (!round || you.active_from_round > round.round_index) return [];
+    const artistAnswer = you.answer;
+    // an unlocked round keeps the banner's missed summary instead
+    if (!artistAnswer) return [];
+    const total = round.artist_labels?.length ?? round.artist_count;
+    return [
+      {
+        key: "answer",
+        label: multiArtistOutcomeLabel(artistAnswer, total),
+        correct: artistAnswer.correct ?? false,
+        points: artistAnswer.points ?? 0,
+      },
+    ];
+  }
   const answer = currentState.you.answer;
   if (!answer) return [];
   // "bonuses" is required on timeline answers, unlike the optional bonus_results
@@ -442,6 +461,22 @@ const playerRoundResults = computed<MusicQuizRoundResult[]>(() => {
     },
   ];
 });
+function multiArtistOutcomeLabel(
+  answer: MusicQuizMultiArtistYourAnswer,
+  total: number,
+): string {
+  if (answer.skipped) {
+    return $t("providers.music_quiz.multi_artist_result_skipped");
+  }
+  const matched = answer.matched_count ?? 0;
+  if (matched <= 0) {
+    return $t("providers.music_quiz.multi_artist_result_zero");
+  }
+  if (total > 0 && matched >= total) {
+    return $t("providers.music_quiz.multi_artist_result_all");
+  }
+  return $t("providers.music_quiz.multi_artist_result_partial");
+}
 
 const roundProgress = computed(() => {
   const currentState = activeState.value;

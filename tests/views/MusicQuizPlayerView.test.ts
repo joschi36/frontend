@@ -181,6 +181,20 @@ const currentRound = {
   suggestions: [],
   track_uri: "library://track/1",
 };
+const multiArtistRound = {
+  question: null,
+  round_index: 0,
+  started_at: 1,
+  deadline: 2,
+  auto_advance_at: null,
+  artist_count: 4,
+  round_token: "r1",
+  artist_labels: ["Alpha", "Beta", "Gamma", "Delta"],
+  answer_label: "Song of Four",
+  track_uri: "library://track/four",
+  image_url: null,
+  duration: 180,
+};
 const playerState = {
   quiz_type: "guess_the_song",
   answer_type: "multiple_choice",
@@ -1468,6 +1482,287 @@ describe("MusicQuizPlayerView routing", () => {
     const wrapper = mountView();
 
     expect(wrapper.find('[data-testid="return-to-host-panel"]').exists()).toBe(
+      false,
+    );
+    wrapper.unmount();
+  });
+
+  it("passes multi-artist results to the round result banner during a reveal", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(null),
+      state: ref({
+        ...playerState,
+        quiz_type: "guess_the_artist",
+        answer_type: "multi_artist",
+        artist_suggestions: false,
+        phase: "reveal",
+        current_round: multiArtistRound,
+        you: {
+          ...playerState.you,
+          answer: {
+            artist_entries: ["alpaca"],
+            skipped: false,
+            answered_at: 1,
+            matched_artists: ["Alpha"],
+            matched_count: 1,
+            correct: true,
+            points: 312,
+          },
+        },
+      }),
+      playerId: ref("player-id"),
+      landingSeen: ref(true),
+      gameRemoved: ref(false),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(multiArtistRound),
+      rememberedName: ref(""),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+      markLandingSeen: vi.fn(),
+    });
+    const wrapper = mountView();
+
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+    expect(banner.props("results")).toEqual([
+      {
+        key: "answer",
+        label: "providers.music_quiz.multi_artist_result_partial",
+        correct: true,
+        points: 312,
+      },
+    ]);
+    expect(banner.props("answered")).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("labels a skipped multi-artist round explicitly", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(null),
+      state: ref({
+        ...playerState,
+        quiz_type: "guess_the_artist",
+        answer_type: "multi_artist",
+        artist_suggestions: false,
+        phase: "reveal",
+        current_round: multiArtistRound,
+        you: {
+          ...playerState.you,
+          answer: {
+            artist_entries: [],
+            skipped: true,
+            answered_at: 1,
+            matched_artists: [],
+            matched_count: 0,
+            correct: false,
+            points: 0,
+          },
+        },
+      }),
+      playerId: ref("player-id"),
+      landingSeen: ref(true),
+      gameRemoved: ref(false),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(multiArtistRound),
+      rememberedName: ref(""),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+      markLandingSeen: vi.fn(),
+    });
+    const wrapper = mountView();
+
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+    expect(banner.props("results")).toEqual([
+      {
+        key: "answer",
+        label: "providers.music_quiz.multi_artist_result_skipped",
+        correct: false,
+        points: 0,
+      },
+    ]);
+    expect(banner.props("answered")).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("labels a zero-match multi-artist answer without borrowing the partial label", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(null),
+      state: ref({
+        ...playerState,
+        quiz_type: "guess_the_artist",
+        answer_type: "multi_artist",
+        artist_suggestions: false,
+        phase: "reveal",
+        current_round: multiArtistRound,
+        you: {
+          ...playerState.you,
+          answer: {
+            artist_entries: ["Nope"],
+            skipped: false,
+            answered_at: 1,
+            matched_artists: [],
+            matched_count: 0,
+            correct: false,
+            points: 0,
+          },
+        },
+      }),
+      playerId: ref("player-id"),
+      landingSeen: ref(true),
+      gameRemoved: ref(false),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(multiArtistRound),
+      rememberedName: ref(""),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+      markLandingSeen: vi.fn(),
+    });
+    const wrapper = mountView();
+
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+    expect(banner.props("results")).toEqual([
+      {
+        key: "answer",
+        label: "providers.music_quiz.multi_artist_result_zero",
+        correct: false,
+        points: 0,
+      },
+    ]);
+    expect(banner.props("answered")).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("labels a full-credit multi-artist answer", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(null),
+      state: ref({
+        ...playerState,
+        quiz_type: "guess_the_artist",
+        answer_type: "multi_artist",
+        artist_suggestions: false,
+        phase: "reveal",
+        current_round: multiArtistRound,
+        you: {
+          ...playerState.you,
+          answer: {
+            artist_entries: ["Alpha", "Beta", "Gamma", "Delta"],
+            skipped: false,
+            answered_at: 1,
+            matched_artists: ["Alpha", "Beta", "Gamma", "Delta"],
+            matched_count: 4,
+            correct: true,
+            points: 500,
+          },
+        },
+      }),
+      playerId: ref("player-id"),
+      landingSeen: ref(true),
+      gameRemoved: ref(false),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(multiArtistRound),
+      rememberedName: ref(""),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+      markLandingSeen: vi.fn(),
+    });
+    const wrapper = mountView();
+
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+    expect(banner.props("results")).toEqual([
+      {
+        key: "answer",
+        label: "providers.music_quiz.multi_artist_result_all",
+        correct: true,
+        points: 500,
+      },
+    ]);
+    expect(banner.props("answered")).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("keeps an unlocked multi-artist round on the banner's missed summary", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(null),
+      state: ref({
+        ...playerState,
+        quiz_type: "guess_the_artist",
+        answer_type: "multi_artist",
+        artist_suggestions: false,
+        phase: "reveal",
+        current_round: multiArtistRound,
+      }),
+      playerId: ref("player-id"),
+      landingSeen: ref(true),
+      gameRemoved: ref(false),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(multiArtistRound),
+      rememberedName: ref(""),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+      markLandingSeen: vi.fn(),
+    });
+    const wrapper = mountView();
+
+    const banner = wrapper.getComponent(MusicQuizRoundResultBanner);
+    expect(banner.props("results")).toEqual([]);
+    expect(banner.props("answered")).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("shows no multi-artist result panel to a player who joined late", () => {
+    mockResolveMusicQuizDefinition.mockReturnValue(createDefinition(true));
+    mockUseMusicQuizPlayer.mockReturnValue({
+      info: ref(null),
+      state: ref({
+        ...playerState,
+        quiz_type: "guess_the_artist",
+        answer_type: "multi_artist",
+        artist_suggestions: false,
+        phase: "reveal",
+        current_round: multiArtistRound,
+        you: {
+          ...playerState.you,
+          active_from_round: 1,
+          answer: {
+            artist_entries: [],
+            skipped: true,
+            answered_at: 1,
+            matched_artists: [],
+            matched_count: 0,
+            correct: false,
+            points: 0,
+          },
+        },
+      }),
+      playerId: ref("player-id"),
+      landingSeen: ref(true),
+      gameRemoved: ref(false),
+      busy: ref(false),
+      loading: ref(false),
+      currentRound: ref(multiArtistRound),
+      rememberedName: ref(""),
+      join: vi.fn(),
+      submitAnswer: vi.fn(),
+      ready: vi.fn(),
+      markLandingSeen: vi.fn(),
+    });
+    const wrapper = mountView();
+
+    expect(wrapper.findComponent(MusicQuizRoundResultBanner).exists()).toBe(
       false,
     );
     wrapper.unmount();

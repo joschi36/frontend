@@ -2601,6 +2601,14 @@
             "multi_artist_suggestions": "Suggested artists",
             "artist_suggestions_error": "Artist suggestions could not be loaded.",
             "multi_artist_answered_count": "{0} of {1} players answered",
+            "multi_artist_credits_heading": "Credited artists",
+            "multi_artist_matched_count": "{0} of {1}",
+            "multi_artist_multiplier": "{0} of the points",
+            "multi_artist_result_partial": "Partial match",
+            "multi_artist_result_zero": "No artists matched",
+            "multi_artist_result_all": "All artists matched",
+            "multi_artist_result_skipped": "Skipped the round",
+            "multi_artist_result_no_answer": "No answer",
             "landing_continue": "Continue"
         },
         "sendspin": {

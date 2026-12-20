@@ -6,12 +6,28 @@ import MusicQuizPodium from "@/components/music-quiz/MusicQuizPodium.vue";
 import MusicQuizPresentStage from "@/components/music-quiz/MusicQuizPresentStage.vue";
 import MusicQuizRoundFastest from "@/components/music-quiz/MusicQuizRoundFastest.vue";
 import MusicQuizSessionPanels from "@/components/music-quiz/MusicQuizSessionPanels.vue";
-import type { MusicQuizGameDefinition } from "@/components/music-quiz/game_types";
+import MultiArtistPlayerAnswer from "@/components/music-quiz/answer-types/multi-artist/MultiArtistPlayerAnswer.vue";
+import MultiArtistProgress from "@/components/music-quiz/answer-types/multi-artist/MultiArtistProgress.vue";
+import MusicQuizDashboardLeaderboard, {
+  type MusicQuizDashboardLeaderboardRow,
+} from "@/components/music-quiz/dashboard/MusicQuizDashboardLeaderboard.vue";
+import MusicQuizDashboardRound from "@/components/music-quiz/dashboard/MusicQuizDashboardRound.vue";
+import GuessTheSongDashboardRound from "@/components/music-quiz/game-types/guess-the-song/GuessTheSongDashboardRound.vue";
+import type {
+  MusicQuizGameDefinition,
+  ResolvedMusicQuizDefinition,
+} from "@/components/music-quiz/game_types";
 import type {
   MusicQuizAward,
+  MusicQuizGuessTheArtistHostState,
+  MusicQuizGuessTheArtistPersonalizedState,
+  MusicQuizGuessTheArtistPublicState,
   MusicQuizGuessTheSongHostState,
   MusicQuizGuessTheSongPersonalizedState,
   MusicQuizGuessTheSongRound,
+  MusicQuizMultiArtistPlayer,
+  MusicQuizMultiArtistRound,
+  MusicQuizMultiArtistYourAnswer,
   MusicQuizTimelinePersonalizedState,
   MusicQuizTriviaHostState,
 } from "@/composables/music-quiz/useMusicQuiz";
@@ -33,10 +49,27 @@ vi.mock("@/plugins/i18n", () => ({
           "providers.music_quiz.playback_summary_venue": "Venue · {0}",
           "providers.music_quiz.waiting_for_game_start":
             "Waiting for game to start…",
+          "providers.music_quiz.multi_artist_credits_heading":
+            "Credited artists",
+          "providers.music_quiz.multi_artist_result_partial": "Partial match",
+          "providers.music_quiz.multi_artist_result_zero": "No artists matched",
+          "providers.music_quiz.multi_artist_result_all": "All artists matched",
+          "providers.music_quiz.multi_artist_result_skipped":
+            "Skipped the round",
+          "providers.music_quiz.multi_artist_result_no_answer": "No answer",
+          "providers.music_quiz.multi_artist_matched_count": "{0} of {1}",
+          "providers.music_quiz.multi_artist_multiplier": "{0} of the points",
+          "providers.music_quiz.result_points": "+{0} points",
+          "providers.music_quiz.waiting_for_next":
+            "Waiting for the next round…",
         } as Record<string, string>
       )[key] ?? key;
-    return message.replace("{0}", String(values[0] ?? ""));
+    return message
+      .replace("{0}", String(values[0] ?? ""))
+      .replace("{1}", String(values[1] ?? ""));
   },
+  canonicalizeLocale: (locale: string) => locale,
+  i18n: { global: { locale: { value: "en" } } },
 }));
 
 vi.mock("@/helpers/utils", () => ({
@@ -968,5 +1001,405 @@ describe("Music Quiz shared stages", () => {
     });
 
     expect(wrapper.findComponent(MusicQuizGameAwards).exists()).toBe(false);
+  });
+});
+
+describe("Guess the Artist reveal results", () => {
+  const artistLabels = ["Alpha", "Beta", "Gamma", "Delta"];
+  const revealedArtistRound = {
+    question: null,
+    round_index: 1,
+    started_at: 1,
+    deadline: 40,
+    auto_advance_at: null,
+    artist_count: 4,
+    round_token: "r2",
+    artist_labels: artistLabels,
+    answer_label: "Song of Four",
+    track_uri: "library://track/four",
+    image_url: null,
+    duration: 180,
+    fastest: { name: "Ben", seconds: 3.5 },
+    result: { correct: 1, total: 3 },
+  } satisfies MusicQuizMultiArtistRound;
+
+  function artistPlayer(
+    name: string,
+    overrides: Partial<MusicQuizMultiArtistPlayer> = {},
+  ): MusicQuizMultiArtistPlayer {
+    return {
+      name,
+      score: 0,
+      ready: false,
+      answered: false,
+      active_from_round: 1,
+      ...overrides,
+    };
+  }
+
+  const partialAna = artistPlayer("Ana", {
+    answered: true,
+    score: 312,
+    last_answer: {
+      matched_artists: ["Alpha"],
+      matched_count: 1,
+      correct: true,
+      points: 312,
+    },
+  });
+  const perfectBen = artistPlayer("Ben", {
+    answered: true,
+    score: 500,
+    last_answer: {
+      matched_artists: artistLabels,
+      matched_count: 4,
+      correct: true,
+      points: 500,
+    },
+  });
+  const silentCleo = artistPlayer("Cleo", { answered: false });
+  const lateDana = artistPlayer("Dana", { active_from_round: 2 });
+
+  const artistPublicState = {
+    quiz_type: "guess_the_artist",
+    answer_type: "multi_artist",
+    artist_suggestions: false,
+    phase: "reveal",
+    name: "Quiz",
+    include_similar_music: false,
+    auto_start_at: null,
+    mode: "venue",
+    round_count: 5,
+    answer_duration: 30,
+    players: [partialAna, perfectBen, silentCleo, lateDana],
+    current_round: revealedArtistRound,
+  } satisfies MusicQuizGuessTheArtistPublicState;
+
+  const artistPersonalAnswer: MusicQuizMultiArtistYourAnswer = {
+    artist_entries: ["alpaca", "Beats"],
+    skipped: false,
+    answered_at: 2,
+    matched_artists: ["Alpha"],
+    matched_count: 1,
+    correct: true,
+    points: 312,
+  };
+  const artistPersonalState = {
+    ...artistPublicState,
+    you: {
+      name: "Ana",
+      score: 312,
+      ready: true,
+      active_from_round: 1,
+      answer: artistPersonalAnswer,
+    },
+  } satisfies MusicQuizGuessTheArtistPersonalizedState;
+
+  const artistHostState = {
+    ...artistPublicState,
+    created_at: 1,
+    sources: [],
+    join_url: "https://example.test/join",
+    rounds: [revealedArtistRound],
+    playback: { mode: "venue", venue_player_id: null, venue_player_name: null },
+  } satisfies MusicQuizGuessTheArtistHostState;
+
+  const artistDashboardDefinition = {
+    game: {
+      ...gameDefinition,
+      id: "guess_the_artist",
+      answerType: "multi_artist",
+      answeringPromptKey: "providers.music_quiz.name_the_artists",
+      adapters: {
+        ...gameDefinition.adapters,
+        dashboard: GuessTheSongDashboardRound,
+      },
+    },
+    answer: {
+      id: "multi_artist",
+      adapters: {
+        player: answerAdapter,
+        host: answerAdapter,
+        present: answerAdapter,
+        dashboard: MultiArtistProgress,
+        dashboardReveal: MultiArtistProgress,
+      },
+    },
+  } satisfies ResolvedMusicQuizDefinition;
+
+  const dashboardRows = [
+    { name: "Ben", rank: 1, score: 500 },
+    { name: "Ana", rank: 2, score: 312 },
+    { name: "Cleo", rank: 3, score: 0 },
+  ] satisfies MusicQuizDashboardLeaderboardRow[];
+
+  function mountArtistPhone(
+    state: MusicQuizGuessTheArtistPersonalizedState = artistPersonalState,
+    currentRound: MusicQuizMultiArtistRound = revealedArtistRound,
+  ) {
+    return mount(MusicQuizPlayerStage, {
+      props: {
+        state,
+        currentRound,
+        busy: false,
+        leaderboardRows,
+        winnerText: "",
+        gameComponent: gameAdapter,
+        answerComponent: MultiArtistPlayerAnswer,
+      },
+      global: {
+        stubs: {
+          MusicQuizLeaderboard: leaderboardStub,
+          MusicQuizPodium: true,
+        },
+      },
+    });
+  }
+
+  function mountArtistPresent(
+    state: MusicQuizGuessTheArtistHostState = artistHostState,
+    currentRound: MusicQuizMultiArtistRound = revealedArtistRound,
+  ) {
+    return mount(MusicQuizPresentStage, {
+      props: {
+        state,
+        game: gameDefinition,
+        currentRound,
+        leaderboardRows,
+        winnerText: "",
+        phaseLabel: "Reveal",
+        roundLabel: "Round 2",
+        joinLink: "https://example.test/join",
+        isConnectionDegraded: false,
+        gameComponent: gameAdapter,
+        answerComponent: MultiArtistProgress,
+      },
+      global: {
+        stubs: {
+          Button: true,
+          MusicQuizConnectionBanners: true,
+          MusicQuizLeaderboard: {
+            template: '<div data-testid="leaderboard" />',
+          },
+          MusicQuizPodium: true,
+          MusicQuizRoundFastest: true,
+        },
+      },
+    });
+  }
+
+  function mountArtistHost(
+    state: MusicQuizGuessTheArtistHostState = artistHostState,
+    currentRound: MusicQuizMultiArtistRound = revealedArtistRound,
+  ) {
+    return mount(MultiArtistProgress, {
+      props: { state, currentRound },
+    });
+  }
+
+  function mountArtistDashboard(
+    state: MusicQuizGuessTheArtistPublicState = artistPublicState,
+    currentRound: MusicQuizMultiArtistRound = revealedArtistRound,
+    rows: MusicQuizDashboardLeaderboardRow[] = dashboardRows,
+  ) {
+    return mount(MusicQuizDashboardRound, {
+      props: {
+        state,
+        currentRound,
+        definition: artistDashboardDefinition,
+        leaderboardRows: rows,
+      },
+    });
+  }
+
+  it("shows partial credit without claiming full success", () => {
+    const phone = mountArtistPhone();
+    const present = mountArtistPresent();
+    const host = mountArtistHost();
+    const dashboard = mountArtistDashboard();
+
+    for (const wrapper of [phone, present, host]) {
+      expect(wrapper.text()).toContain("Partial match");
+      expect(wrapper.text()).toContain("1 of 4");
+      expect(wrapper.text()).toContain("62.5%");
+      expect(wrapper.text()).toContain("312");
+      expect(wrapper.text()).not.toContain("All artists correct");
+    }
+
+    // The TV reveal composes with the hero, fastest pill and leaderboard.
+    expect(dashboard.text()).toContain("1 of 4");
+    expect(dashboard.text()).toContain("62.5%");
+    expect(dashboard.text()).toContain("312");
+    expect(dashboard.text()).not.toContain("All artists correct");
+    expect(
+      dashboard
+        .find('[data-testid="guess-the-song-dashboard-reveal"]')
+        .exists(),
+    ).toBe(true);
+    expect(dashboard.find('[data-testid="round-fastest"]').exists()).toBe(true);
+    expect(dashboard.find('[data-testid="round-fastest"]').text()).toContain(
+      "providers.music_quiz.stats_round_fastest",
+    );
+    expect(
+      dashboard.findComponent(MusicQuizDashboardLeaderboard).exists(),
+    ).toBe(true);
+
+    phone.unmount();
+    present.unmount();
+    host.unmount();
+    dashboard.unmount();
+  });
+
+  it("keeps all stage answers hidden until reveal", () => {
+    const answeringRound = {
+      question: null,
+      round_index: 1,
+      started_at: 1,
+      deadline: 40,
+      auto_advance_at: null,
+      artist_count: 4,
+      round_token: "r2",
+    } satisfies MusicQuizMultiArtistRound;
+    const answeringState = {
+      ...artistPublicState,
+      phase: "answering",
+      current_round: answeringRound,
+      players: [
+        artistPlayer("Ana", { answered: true }),
+        artistPlayer("Ben", { answered: false }),
+      ],
+    } satisfies MusicQuizGuessTheArtistPublicState;
+
+    const phone = mountArtistPhone(
+      {
+        ...artistPersonalState,
+        phase: "answering",
+        current_round: answeringRound,
+        players: [...answeringState.players],
+        you: {
+          name: "Ana",
+          score: 0,
+          ready: false,
+          active_from_round: 1,
+        },
+      },
+      answeringRound,
+    );
+    const present = mountArtistPresent(
+      {
+        ...artistHostState,
+        phase: "answering",
+        current_round: answeringRound,
+        players: [...answeringState.players],
+      } satisfies MusicQuizGuessTheArtistHostState,
+      answeringRound,
+    );
+    const host = mountArtistHost(
+      {
+        ...artistHostState,
+        phase: "answering",
+        current_round: answeringRound,
+        players: [...answeringState.players],
+      },
+      answeringRound,
+    );
+    const dashboard = mountArtistDashboard(answeringState, answeringRound, [
+      { name: "Ana", rank: 1, score: 0 },
+      { name: "Ben", rank: 2, score: 0 },
+    ] satisfies MusicQuizDashboardLeaderboardRow[]);
+
+    // The answering surfaces really are the answering surfaces.
+    expect(phone.find("input").exists()).toBe(true);
+    expect(
+      dashboard.find('[data-testid="music-quiz-dashboard-answering"]').exists(),
+    ).toBe(true);
+
+    for (const wrapper of [phone, present, host, dashboard]) {
+      expect(wrapper.text()).not.toContain("Song of Four");
+      for (const label of artistLabels) {
+        expect(wrapper.text()).not.toContain(label);
+      }
+      expect(wrapper.text()).not.toContain("1 of 4");
+      expect(wrapper.text()).not.toContain("62.5%");
+      expect(wrapper.text()).not.toContain("of the points");
+      expect(wrapper.text()).not.toContain("Partial match");
+      expect(wrapper.text()).not.toContain("All artists");
+    }
+
+    phone.unmount();
+    present.unmount();
+    host.unmount();
+    dashboard.unmount();
+  });
+
+  it("distinguishes late join from zero points", () => {
+    const lateJoinState = {
+      ...artistPersonalState,
+      players: [
+        artistPlayer("Ana", { active_from_round: 2 }),
+        perfectBen,
+        silentCleo,
+      ],
+      you: {
+        name: "Ana",
+        score: 0,
+        ready: false,
+        active_from_round: 2,
+      },
+    } satisfies MusicQuizGuessTheArtistPersonalizedState;
+    const lateJoin = mountArtistPhone(lateJoinState);
+
+    expect(lateJoin.text()).toContain("Waiting for the next round…");
+    expect(lateJoin.text()).not.toContain("0 of 4");
+    expect(lateJoin.text()).not.toContain("of the points");
+    expect(lateJoin.text()).not.toContain("+0 points");
+    expect(lateJoin.text()).not.toContain("No artists matched");
+    lateJoin.unmount();
+
+    const zeroState = {
+      ...artistPersonalState,
+      players: [
+        artistPlayer("Ana", {
+          answered: true,
+          last_answer: {
+            matched_artists: [],
+            matched_count: 0,
+            correct: false,
+            points: 0,
+          },
+        }),
+        perfectBen,
+      ],
+      you: {
+        name: "Ana",
+        score: 0,
+        ready: false,
+        active_from_round: 1,
+        answer: {
+          artist_entries: ["Nope"],
+          skipped: false,
+          answered_at: 2,
+          matched_artists: [],
+          matched_count: 0,
+          correct: false,
+          points: 0,
+        },
+      },
+    } satisfies MusicQuizGuessTheArtistPersonalizedState;
+    const zero = mountArtistPhone(zeroState);
+
+    expect(zero.text()).toContain("0 of 4");
+    expect(zero.text()).toContain("No artists matched");
+    expect(zero.text()).toContain("0% of the points");
+    expect(zero.text()).toContain("+0 points");
+    zero.unmount();
+
+    // Shared surfaces only list the players the round belongs to.
+    const host = mountArtistHost();
+    expect(
+      host.findAll('[data-testid="multi-artist-result-row"]'),
+    ).toHaveLength(3);
+    expect(host.text()).not.toContain("Dana");
+    host.unmount();
   });
 });

@@ -185,6 +185,17 @@
       </div>
     </div>
   </template>
+  <template v-else-if="state.phase === 'reveal'">
+    <p v-if="!eligible" class="text-muted-foreground text-center" role="status">
+      {{ $t("providers.music_quiz.waiting_for_next") }}
+    </p>
+    <MultiArtistResults
+      v-else-if="artistLabels.length"
+      :artist-labels="artistLabels"
+      :players="roundPlayers"
+      :you="{ name: state.you.name, answer: state.you.answer }"
+    />
+  </template>
 </template>
 
 <script setup lang="ts">
@@ -192,6 +203,7 @@ import type {
   MusicQuizPlayerAnswerAdapterEmits,
   MusicQuizPlayerAnswerAdapterProps,
 } from "@/components/music-quiz/adapter_contracts";
+import MultiArtistResults from "@/components/music-quiz/answer-types/multi-artist/MultiArtistResults.vue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -206,6 +218,7 @@ import type {
   MusicQuizMultiArtistRound,
   MusicQuizMultiArtistSubmission,
 } from "@/composables/music-quiz/useMusicQuiz";
+import { getMusicQuizRoundPlayers } from "@/helpers/music_quiz";
 import { $t } from "@/plugins/i18n";
 import { Pencil, X } from "@lucide/vue";
 import {
@@ -241,6 +254,10 @@ const dispatching = ref(false);
 const lockedAnswer = computed(() => props.state.you.answer);
 const eligible = computed(
   () => props.state.you.active_from_round <= props.currentRound.round_index,
+);
+const artistLabels = computed(() => props.currentRound.artist_labels ?? []);
+const roundPlayers = computed(() =>
+  getMusicQuizRoundPlayers(props.state.players, props.currentRound.round_index),
 );
 const blocked = computed(
   () =>

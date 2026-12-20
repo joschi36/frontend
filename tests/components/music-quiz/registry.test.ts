@@ -504,7 +504,7 @@ describe("Music Quiz registries", () => {
       },
       multi_artist: {
         dashboard: MultiArtistProgress,
-        dashboardReveal: undefined,
+        dashboardReveal: MultiArtistProgress,
       },
     });
   });

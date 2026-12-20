@@ -14,6 +14,11 @@
         <p class="text-muted-foreground" role="status">{{ answeredLabel }}</p>
       </CardContent>
     </Card>
+    <MultiArtistResults
+      v-else-if="artistLabels.length"
+      :artist-labels="artistLabels"
+      :players="roundPlayers"
+    />
     <slot name="leaderboard" />
   </div>
 </template>
@@ -23,6 +28,7 @@ import type {
   MusicQuizAnswerAdapterSlots,
   MusicQuizPresentAnswerAdapterProps,
 } from "@/components/music-quiz/adapter_contracts";
+import MultiArtistResults from "@/components/music-quiz/answer-types/multi-artist/MultiArtistResults.vue";
 import { Card, CardContent } from "@/components/ui/card";
 import type {
   MusicQuizGuessTheArtistPublicState,
@@ -59,4 +65,8 @@ const answeredLabel = computed(() => {
     players.length,
   ]);
 });
+const artistLabels = computed(() => props.currentRound.artist_labels ?? []);
+const roundPlayers = computed(() =>
+  getMusicQuizRoundPlayers(props.state.players, props.currentRound.round_index),
+);
 </script>
