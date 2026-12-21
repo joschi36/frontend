@@ -83,7 +83,7 @@ function formatPercent(fraction: number): string {
 }
 
 // The server scales the base score by (total + matched) / (2 * total), so the
-// multiplier is derived from the match count alone — never from the points.
+// multiplier is derived from the match count alone. Never from the points.
 function multiplierLabel(matchedCount: number): string {
   if (total.value <= 0) return "";
   const fraction =

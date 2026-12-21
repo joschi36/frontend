@@ -41,7 +41,7 @@ function entriesChanged(previous: string[], current: string[]) {
 /**
  * Private artist-name autocomplete for the multi-artist answer box. Requests
  * are debounced and dropped whenever the input changes, so the list only ever
- * mirrors the player's current keystrokes — and never outlives them.
+ * mirrors the player's current keystrokes and never outlives them.
  */
 export function useArtistSuggestions(
   input: Readonly<Ref<ArtistSuggestionsInput>>,
